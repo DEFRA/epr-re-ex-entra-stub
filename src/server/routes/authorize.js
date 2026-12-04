@@ -35,6 +35,35 @@ const assertIsValidQuery = (query) => {
   }
 }
 
+/**
+ * Issues a code for the user and returns it to the client the way the client
+ * asked: as a form posted back for `form_post`, otherwise in the query string.
+ * The code remembers the nonce and PKCE challenge, for the token endpoint.
+ */
+const respondWithCode = (request, h, user) => {
+  const {
+    client_id: clientId,
+    scope,
+    redirect_uri: redirectUri,
+    state,
+    nonce,
+    code_challenge: codeChallenge,
+    response_mode: responseMode
+  } = request.query
+  const code = randomUUID()
+
+  authCodes[code] = { clientId, scope, user, nonce, codeChallenge }
+
+  if (responseMode === 'form_post') {
+    return h.view('views/form-post', {
+      action: redirectUri,
+      fields: { code, state }
+    })
+  }
+
+  return h.redirect(`${redirectUri}?code=${code}&state=${state}`)
+}
+
 export const authorizeGet = {
   method: /** @type {const} */ ('GET'),
   path: '/authorize',
@@ -48,17 +77,7 @@ export const authorizeGet = {
     const session = sessions[request.state.sessionId]
 
     if (session) {
-      const code = randomUUID()
-
-      authCodes[code] = {
-        clientId: request.query.client_id,
-        scope: request.query.scope,
-        user: session.user
-      }
-
-      return h.redirect(
-        `${request.query.redirect_uri}?code=${code}&state=${request.query.state}`
-      )
+      return respondWithCode(request, h, session.user)
     }
 
     return h.view('views/authorize', {
@@ -133,20 +152,11 @@ export const authorizePost = {
     }
 
     const sessionId = randomUUID()
-    const code = randomUUID()
 
     sessions[sessionId] = { user }
 
-    authCodes[code] = {
-      clientId: request.query.client_id,
-      scope: request.query.scope,
-      user
-    }
-
     h.state('sessionId', sessionId)
 
-    return h.redirect(
-      `${request.query.redirect_uri}?code=${code}&state=${request.query.state}`
-    )
+    return respondWithCode(request, h, user)
   }
 }
