@@ -1,7 +1,18 @@
 import Boom from '@hapi/boom'
+import { createHash } from 'node:crypto'
 import { authCodes } from '../common/auth-codes.js'
 import { clients } from '../common/clients.js'
-import { createToken } from '../common/create-token.js'
+import { createIdToken, createToken } from '../common/create-token.js'
+
+/**
+ * PKCE: the S256 challenge sent to the authorize endpoint must be the hash of
+ * the verifier sent here. A code issued without a challenge needs no verifier.
+ */
+const passesPkce = (codeChallenge, codeVerifier) =>
+  !codeChallenge ||
+  (typeof codeVerifier === 'string' &&
+    createHash('sha256').update(codeVerifier).digest('base64url') ===
+      codeChallenge)
 
 export const token = {
   method: /** @type {const} */ ('POST'),
@@ -38,6 +49,10 @@ export const token = {
       throw Boom.unauthorized('Client ID mismatch')
     }
 
+    if (!passesPkce(authCode.codeChallenge, request.payload.code_verifier)) {
+      throw Boom.badRequest('Invalid code_verifier')
+    }
+
     const { user } = authCode
 
     const token = await createToken({
@@ -50,6 +65,7 @@ export const token = {
 
     return {
       access_token: token,
+      id_token: await createIdToken({ user, clientId, nonce: authCode.nonce }),
       token_type: 'Bearer',
       expires_in: 3600
     }
