@@ -49,7 +49,7 @@
     "convict-format-with-validator": "6.2.0",
     "cssnano": "10.1.1",
     "date-fns": "4.4.0",
-    "global-agent": "4.1.8",
+    "global-agent": "4.1.10",
     "govuk-frontend": "6.6.0",
     "hapi-pino": "13.0.0",
     "hapi-pulse": "4.0.0",
