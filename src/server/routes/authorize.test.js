@@ -174,6 +174,45 @@ describe('#authorize and #token', () => {
   )
 })
 
+describe('#regulator login PoC client', () => {
+  let server
+
+  beforeAll(async () => {
+    server = await createServer()
+    await server.initialize()
+  })
+
+  afterAll(async () => {
+    await server.stop({ timeout: 0 })
+  })
+
+  test('Should serve the same discovery document at the root and /v2.0 paths', async () => {
+    const root = await server.inject('/.well-known/openid-configuration')
+    const v2 = await server.inject('/v2.0/.well-known/openid-configuration')
+
+    expect(root.statusCode).toBe(statusCodes.ok)
+    expect(v2.statusCode).toBe(statusCodes.ok)
+    expect(v2.result).toEqual(root.result)
+    expect(v2.result).toHaveProperty('authorization_endpoint')
+  })
+
+  test('Should accept the /signin-oidc redirect_uri', async () => {
+    const { statusCode } = await server.inject(
+      authorizeUrl({ redirect_uri: 'http://localhost:3000/signin-oidc' })
+    )
+
+    expect(statusCode).toBe(statusCodes.ok)
+  })
+
+  test('Should refuse an unknown redirect_uri', async () => {
+    const { statusCode } = await server.inject(
+      authorizeUrl({ redirect_uri: 'http://evil.example.com/signin-oidc' })
+    )
+
+    expect(statusCode).toBe(statusCodes.badRequest)
+  })
+})
+
 describe('#logout', () => {
   let server
 
