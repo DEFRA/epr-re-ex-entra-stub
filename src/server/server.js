@@ -22,7 +22,9 @@ import {
   authorizeGet,
   authorizePost,
   logoutGet,
-  oidcConfigGet
+  logoutGetV2,
+  oidcConfigGet,
+  oidcConfigGetV2
 } from './routes/authorize.js'
 
 export async function createServer() {
@@ -80,7 +82,9 @@ export async function createServer() {
     sign,
     token,
     oidcConfigGet,
-    logoutGet
+    oidcConfigGetV2,
+    logoutGet,
+    logoutGetV2
   ])
 
   return server
