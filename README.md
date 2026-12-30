@@ -65,7 +65,7 @@ Keys used to sign and verify tokens are defined in the codebase:
 STUB_EXTERNAL_URL = URL that is used to redirect to the Stub UI
 STUB_INTERNAL_URL = URL that is used by calling service directly (via backend / HTTP calls)
 CALLBACK_BASE_URL = Base URL for the callback (i.e. the calling service)
-CALLBACK_EPR_URL = Base URL of the EPR frontend or regulator login PoC (default http://localhost:3000)
+CALLBACK_EPR_URL = Base URL of the EPR frontend (default http://localhost:3000)
 ```
 
 Override them as needed (e.g. Docker, or in environments).

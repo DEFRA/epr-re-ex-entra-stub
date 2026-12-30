@@ -174,7 +174,7 @@ describe('#authorize and #token', () => {
   )
 })
 
-describe('#regulator login PoC client', () => {
+describe('#v2.0 discovery and signin-oidc redirect', () => {
   let server
 
   beforeAll(async () => {
