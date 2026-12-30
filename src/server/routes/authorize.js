@@ -115,13 +115,45 @@ export const logoutGet = {
   }
 }
 
+/**
+ * The path Entra ID serves sign-out at, and the one EPR clients build from
+ * their authority. It carries no client_id, so the redirect URI is checked
+ * against every registered client's allowlist rather than one client's.
+ */
+export const logoutGetV2 = {
+  method: /** @type {const} */ ('GET'),
+  path: '/oauth2/v2.0/logout',
+  handler(request, h) {
+    const validatedRedirectUri = clients
+      .flatMap((client) => client.postLogoutRedirectURIs)
+      .find((uri) => uri === request.query.post_logout_redirect_uri)
+
+    if (!validatedRedirectUri) {
+      throw Boom.badRequest('Invalid post_logout_redirect_uri')
+    }
+
+    h.unstate('session', { path: '/' })
+    h.unstate('sessionId', { path: '/' })
+
+    return h.redirect(validatedRedirectUri)
+  }
+}
+
+const oidcConfigHandler = (_request, h) => {
+  console.log(oidcConfig)
+  return h.response(oidcConfig).code(statusCodes.ok)
+}
+
 export const oidcConfigGet = {
   method: /** @type {const} */ ('GET'),
   path: '/.well-known/openid-configuration',
-  handler(_request, h) {
-    console.log(oidcConfig)
-    return h.response(oidcConfig).code(statusCodes.ok)
-  }
+  handler: oidcConfigHandler
+}
+
+export const oidcConfigGetV2 = {
+  method: /** @type {const} */ ('GET'),
+  path: '/v2.0/.well-known/openid-configuration',
+  handler: oidcConfigHandler
 }
 
 export const authorizePost = {

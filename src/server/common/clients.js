@@ -7,7 +7,8 @@ export const clients = [
     secret: 'test',
     redirectURIs: [
       `${callbackBaseUrl}/auth/callback`,
-      `${callbackEprUrl}/auth/callback/entra`
+      `${callbackEprUrl}/auth/callback/entra`,
+      `${callbackEprUrl}/signin-oidc`
     ],
     scopes: [
       'openid',
@@ -19,7 +20,8 @@ export const clients = [
     postLogoutRedirectURIs: [
       `${callbackBaseUrl}/`,
       `${callbackEprUrl}/`,
-      `${callbackEprUrl}/auth/logout`
+      `${callbackEprUrl}/auth/logout`,
+      `${callbackEprUrl}/signed-out`
     ]
   }
 ]

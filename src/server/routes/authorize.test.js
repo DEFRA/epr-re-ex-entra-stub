@@ -173,3 +173,90 @@ describe('#authorize and #token', () => {
     }
   )
 })
+
+describe('#v2.0 discovery and signin-oidc redirect', () => {
+  let server
+
+  beforeAll(async () => {
+    server = await createServer()
+    await server.initialize()
+  })
+
+  afterAll(async () => {
+    await server.stop({ timeout: 0 })
+  })
+
+  test('Should serve the same discovery document at the root and /v2.0 paths', async () => {
+    const root = await server.inject('/.well-known/openid-configuration')
+    const v2 = await server.inject('/v2.0/.well-known/openid-configuration')
+
+    expect(root.statusCode).toBe(statusCodes.ok)
+    expect(v2.statusCode).toBe(statusCodes.ok)
+    expect(v2.result).toEqual(root.result)
+    expect(v2.result).toHaveProperty('authorization_endpoint')
+  })
+
+  test('Should accept the /signin-oidc redirect_uri', async () => {
+    const { statusCode } = await server.inject(
+      authorizeUrl({ redirect_uri: 'http://localhost:3000/signin-oidc' })
+    )
+
+    expect(statusCode).toBe(statusCodes.ok)
+  })
+
+  test('Should refuse an unknown redirect_uri', async () => {
+    const { statusCode } = await server.inject(
+      authorizeUrl({ redirect_uri: 'http://evil.example.com/signin-oidc' })
+    )
+
+    expect(statusCode).toBe(statusCodes.badRequest)
+  })
+})
+
+describe('#logout', () => {
+  let server
+
+  beforeAll(async () => {
+    server = await createServer()
+    await server.initialize()
+  })
+
+  afterAll(async () => {
+    await server.stop({ timeout: 0 })
+  })
+
+  test('Should redirect to an allowed post_logout_redirect_uri and clear the session', async () => {
+    const { statusCode, headers } = await server.inject(
+      '/oauth2/v2.0/logout?post_logout_redirect_uri=http://localhost:3000/signed-out'
+    )
+
+    expect(statusCode).toBe(statusCodes.found)
+    expect(headers.location).toBe('http://localhost:3000/signed-out')
+    expect(
+      headers['set-cookie'].some((cookie) => cookie.startsWith('sessionId='))
+    ).toBe(true)
+  })
+
+  test('Should refuse an unknown post_logout_redirect_uri', async () => {
+    const { statusCode } = await server.inject(
+      '/oauth2/v2.0/logout?post_logout_redirect_uri=http://evil.example.com/signed-out'
+    )
+
+    expect(statusCode).toBe(statusCodes.badRequest)
+  })
+
+  test('Should refuse a missing post_logout_redirect_uri', async () => {
+    const { statusCode } = await server.inject('/oauth2/v2.0/logout')
+
+    expect(statusCode).toBe(statusCodes.badRequest)
+  })
+
+  test('Should still serve the client-scoped logout path', async () => {
+    const { statusCode, headers } = await server.inject(
+      '/clientId/logout?post_logout_redirect_uri=http://localhost:3000/signed-out'
+    )
+
+    expect(statusCode).toBe(statusCodes.found)
+    expect(headers.location).toBe('http://localhost:3000/signed-out')
+  })
+})
